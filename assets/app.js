@@ -28,7 +28,9 @@
     ['search','category','term'].forEach(id=>$(id)?.addEventListener(id==='search'?'input':'change',update)); update();
   };
   let termNames={};
-  const announcementItem = a => `<article class="entry">${badge(a.category)}<span class="meta">${date(a.date)}</span><h2>${link('announcement.html?id='+encodeURIComponent(txt(a.id)),a.title||'未命名公告')}</h2><p>${esc(a.summary||'')}</p></article>`;
+  const detailLink = (kind,id) => window.NTCU_SEO_LINKS?.[kind+':'+txt(id)] || kind+'.html?id='+encodeURIComponent(txt(id));
+  const detailMeta = (kind,row) => { document.title=(row.title||'公開資料')+'｜國立臺中教育大學學生會選舉委員會'; const path=window.NTCU_SEO_LINKS?.[kind+':'+txt(row.id)]; if(path){const c=document.createElement('link');c.rel='canonical';c.href=new URL(path,location.href).href;document.head.append(c);} };
+  const announcementItem = a => `<article class="entry">${badge(a.category)}<span class="meta">${date(a.date)}</span><h2>${link(detailLink('announcement',a.id),a.title||'未命名公告')}</h2><p>${esc(a.summary||'')}</p></article>`;
   const rowTable = (heads,rows) => `<div class="table-scroll"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const groupTerm = (id) => esc(termNames[txt(id)] || (id?'未指定名稱的屆次':'一般資訊'));
 
@@ -209,6 +211,7 @@
     else if(page==='announcement') {
       const id=qs.get('id'); const a=announcements.find(x=>txt(x.id)===id);
       if(!a){app.innerHTML=empty('找不到這則公開公告，可能已下架或連結有誤。');return;}
+      detailMeta('announcement',a);
       const files=attachments.filter(f=>txt(f.announcementId)===id);
       const content=`<a class="back-link" href="announcements.html">← 返回公告中心</a><article class="panel">${badge(a.category)}<span class="meta">${date(a.date)} · ${groupTerm(a.termId)}</span><h2>${esc(a.title)}</h2><div class="article-body">${esc(a.content||a.summary||'（無公告內文）')}</div></article>`;
       app.innerHTML=content+panel('公開附件',files.length?`<ul class="attachment-list">${files.map(f=>`<li>📎 ${anchor(f.url,f.name||'附件')} <span class="meta">${esc(f.mime||'')}</span></li>`).join('')}</ul>`:'<p class="empty">本公告沒有已公開的附件。</p>');
@@ -216,13 +219,14 @@
       const id=qs.get('id');
       const law=id?regulations.find(x=>txt(x.id)===id):null;
       if(!law){app.innerHTML=empty('找不到這項公開法規，可能已下架或連結有誤。');return;}
+      detailMeta('regulation',law);
       const content=`<a class="back-link" href="regulations.html">← 返回法規專區</a><article class="panel">${badge(law.category)}<h2>${esc(law.title||'未命名法規')}</h2><p class="meta">版本：${esc(law.version||'未提供')}</p><div class="article-body" style="white-space:pre-wrap">${esc(law.content||'（尚無法規內文）')}</div>${txt(law.url)?`<p>${anchor(law.url,'檢視法規文件')}</p>`:''}</article>`;
       app.innerHTML=content;
     } else if(page==='archives') filters(archives.map(x=>({...x,category:x.status,termId:x.id})),x=>`<article class="entry"><h2>${esc(x.term||x.name||'未命名屆次')}</h2><p class="meta">學年度：${esc(x.year||'未提供')} · 狀態：${esc(x.status||'未提供')}</p><p>${link('elections.html?term='+encodeURIComponent(txt(x.id))+'&tab=candidates','查看該屆候選人')}　${link('elections.html?term='+encodeURIComponent(txt(x.id))+'&tab=candidates','候選人')}　${link('elections.html?term='+encodeURIComponent(txt(x.id))+'&tab=results','選舉結果')}</p></article>`,{placeholder:'搜尋屆次或學年度'});
     else if(page==='candidates') filters(candidates.filter(x=>x&&x.name),x=>`<article class="entry legacy-candidate">${candidatePhoto(x)}<div><h3>${esc(x.name)}</h3><p class="meta">${groupTerm(x.termId)} · ${esc(x.position||'未提供職務')}</p><p>資格審查：${esc(x.reviewStatus||'未提供')}　${x.platformUrl?anchor(x.platformUrl,'政見資料'):''}</p></div></article>`,{term:true,placeholder:'搜尋候選人或參選職務'});
     else if(page==='results') filters(results,x=>`<article class="entry"><h3>${esc(x.position||'選舉結果')}</h3><p class="meta">${groupTerm(x.termId)} · ${date(x.date)} · ${esc(x.status||'')}</p><p>候選人：${esc(x.candidateName||x.candidateId||'未提供')}　${txt(x.voteMethod)==='正反決投票'?`贊成票：${esc(x.approvalVotes??'未提供')}　反對票：${esc(x.oppositionVotes??'未提供')}`:`得票數：${esc(x.votes??'未提供')}`}　投票率：${esc(x.turnout||'未提供')}　當選(通過)：${esc(x.elected||'未設定')}</p></article>`,{term:true,placeholder:'搜尋選舉結果'});
     else if(page==='regulations') {
-      const renderLaw=x=>`<article class="entry">${badge(x.category)}<h3>${link('regulation.html?id='+encodeURIComponent(txt(x.id)),x.title||'未命名法規')}</h3><p class="meta">版本：${esc(x.version||'未提供')}</p></article>`;
+      const renderLaw=x=>`<article class="entry">${badge(x.category)}<h3>${link(detailLink('regulation',x.id),x.title||'未命名法規')}</h3><p class="meta">版本：${esc(x.version||'未提供')}</p></article>`;
       const cats=[...new Set(orderedRegulations.map(x=>txt(x.category)).filter(Boolean))]
         .sort((a,b)=>lawRank(a)-lawRank(b)||a.localeCompare(b,'zh-Hant',{numeric:true}));
       app.innerHTML=`<div class="toolbar"><input id="search" type="search" aria-label="搜尋法規" placeholder="搜尋法規名稱"><select id="category" aria-label="法規分類"><option value="">全部分類</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div><div id="filtered" aria-live="polite"></div>`;
@@ -241,5 +245,5 @@
   };
   $('nav-toggle')?.addEventListener('click',()=>{const n=$('site-nav');const open=n.classList.toggle('open');$('nav-toggle').setAttribute('aria-expanded',String(open));});
   const url=window.NTCU_SITE_CONFIG?.dataUrl||'data/public.json';
-  fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();}).then(data=>{if(!data||data.ok!==true)throw new Error('資料格式不正確');render(data);status.hidden=true;}).catch(error=>{status.classList.add('error');status.textContent='公開資料載入失敗。請確認網站已部署、資料檔存在，並稍後重新整理。';app.innerHTML=empty('目前無法顯示資料。');console.error('Public data error:',error);});
+  fetch(url,{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error('HTTP '+response.status);return response.json();}).then(data=>{if(!data||data.ok!==true)throw new Error('資料格式不正確');render(data);status.hidden=true;}).catch(error=>{status.classList.add('error');status.textContent='公開資料載入失敗。請確認網站已部署、資料檔存在，並稍後重新整理。';if(!app.innerHTML.trim())app.innerHTML=empty('目前無法顯示資料。');console.error('Public data error:',error);});
 })();
