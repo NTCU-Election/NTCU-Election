@@ -1,5 +1,5 @@
 """Stage only public assets; verify sitemap and generated detail pages."""
-import pathlib, shutil, sys, json, xml.etree.ElementTree as ET
+import pathlib, shutil, sys, json, hashlib, re, xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 root = pathlib.Path(__file__).resolve().parents[1]
 out = root / '_site'
@@ -13,6 +13,22 @@ shutil.copy2(root / 'data/public.json', out / 'data/public.json')
 for name in ('index.html','announcements.html','announcement.html','elections.html','archives.html','candidates.html','results.html','regulations.html','regulation.html','documents.html','sitemap.html','sitemap.xml','sitemap.txt'):
     shutil.copy2(root / name, out / name)
 for p in root.glob('google*.html'): shutil.copy2(p, out / p.name)
+# Version the deployed stylesheet URL using the actual CSS bytes. Keeping the
+# filename avoids 404 errors for older cached HTML after a later deployment.
+css = out / 'assets/style.css'
+style_version = hashlib.sha256(css.read_bytes()).hexdigest()[:16]
+stylesheet = re.compile(r'(<link\b[^>]*?\bhref=")((?:\.\./)*assets/style\.css)(")', re.I)
+versioned_pages = 0
+for page in sorted(out.rglob('*.html')):
+    original = page.read_bytes().decode('utf-8')
+    updated, count = stylesheet.subn(
+        lambda m: m[1] + m[2] + '?v=' + style_version + m[3], original)
+    if count:
+        assert count == 1, page
+        page.write_bytes(updated.encode('utf-8'))
+        versioned_pages += 1
+assert versioned_pages == 11 + sum(len(list((out / kind).glob('*.html'))) for kind in ('announcements', 'regulations')), 'Missing stylesheet references'
+print(f'Versioned stylesheet: style.css?v={style_version} ({versioned_pages} pages)')
 (out / '.nojekyll').touch()
 base = 'https://ntcu-election.github.io/NTCU-Election/'
 urls = [e.text for e in ET.parse(out/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
