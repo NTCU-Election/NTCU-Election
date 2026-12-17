@@ -13,6 +13,10 @@ from urllib.parse import urljoin, urlsplit, unquote
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://ntcu-election.github.io/NTCU-Election/'
 ORG = '國立臺中教育大學學生會選舉委員會'
+SCHOOL_ASSOC = '國立臺中教育大學學生會'
+CHARTER = SCHOOL_ASSOC + '組織章程'
+ORG_ID = BASE + '#organization'
+ALIASES = {'中教大學生會選委會', '中教大學生會選舉委員會', '中教大選委會'}
 NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 MAIN = ['', 'announcements.html', 'elections.html', 'archives.html',
         'candidates.html', 'results.html', 'regulations.html', 'documents.html', 'sitemap.html']
@@ -173,9 +177,51 @@ def validate(root=ROOT):
             require(anchor_links == page.headings, f'law TOC mismatch: {url}')
             anchors += len(page.headings)
 
+            if url.startswith(BASE + 'regulations/'):
+                short = '中教大學生會' + title[len(SCHOOL_ASSOC):] if title.startswith(SCHOOL_ASSOC) else title
+                require(page.descriptions[0].startswith(short + '，由中教大選委會公開。'),
+                        f'law description identity mismatch: {url}')
+                schemas = [json.loads(block) for block in page.ld]
+                require(len(schemas) == 1, f'expected one law schema: {url}')
+                schema = schemas[0]
+                require(schema.get('@context') == 'https://schema.org'
+                        and schema.get('@type') == 'WebPage'
+                        and schema.get('@id') == url and schema.get('url') == url
+                        and schema.get('name') == title and schema.get('description') == page.descriptions[0]
+                        and schema.get('inLanguage') == 'zh-Hant', f'law page JSON-LD mismatch: {url}')
+                publisher = schema.get('publisher', {})
+                require(publisher == {'@type':'Organization','@id':ORG_ID,'name':ORG,'url':BASE},
+                        f'law webpage publisher mismatch: {url}')
+                entity = schema.get('mainEntity', {})
+                require(entity.get('@type') == 'CreativeWork'
+                        and entity.get('@id') == url + '#document' and entity.get('name') == title
+                        and entity.get('url') == url and entity.get('mainEntityOfPage') == url
+                        and entity.get('inLanguage') == 'zh-Hant', f'law document JSON-LD mismatch: {url}')
+                require(entity.get('alternateName') == (short if short != title else None),
+                        f'law document alias mismatch: {url}')
+                for field, key in (('genre','category'),('version','version')):
+                    require(entity.get(field) == (str(row[key]) if row.get(key) else None),
+                            f'law document {field} mismatch: {url}')
+                require(not any(k in entity for k in ('author','publisher','datePublished','dateModified','legislationDate')),
+                        f'unverified law author/publisher/date: {url}')
+
     home_schema = [json.loads(block) for block in pages[BASE].ld]
-    require(any(obj.get('@type') in ('Organization', 'WebSite') and obj.get('name') == ORG
-                and obj.get('url') == BASE for obj in home_schema), 'homepage identity JSON-LD missing or inconsistent')
+    identity = [obj for obj in home_schema if obj.get('@type') == 'Organization' and obj.get('name') == ORG]
+    require(len(identity) == 1 and identity[0].get('url') == BASE and identity[0].get('@id') == ORG_ID,
+            'homepage identity JSON-LD missing or inconsistent')
+    aliases = identity[0].get('alternateName', [])
+    require(isinstance(aliases,list) and ALIASES <= set(aliases) and '中教大學生會' not in aliases,
+            'homepage organization alias missing or misleading')
+    require(pages[BASE].titles == ['中教大學生會選委會｜選舉公告與自治法規'], 'homepage search title mismatch')
+    law_index = pages[BASE + 'regulations.html']
+    require(law_index.titles == ['中教大學生會自治法規｜中教大選委會'], 'law index search title mismatch')
+    has_charter = any(r.get('title') == CHARTER for r in d['regulations'])
+    for page in (pages[BASE],law_index):
+        description = page.descriptions[0]
+        require('中教大學生會' in description and '中教大選委會' in description,
+                'main search description missing organization cues')
+        require(('中教大學生會組織章程' in description) == has_charter,
+                'charter availability mismatch in search description')
 
     def linked(page_url):
         return {urljoin(page_url, h).replace(BASE + 'index.html', BASE)

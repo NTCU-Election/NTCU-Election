@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="中教大選委會法規專區，查詢國立臺中教育大學學生自治法規與選舉相關規範。">
-  <title>法規專區｜國立臺中教育大學學生會選舉委員會</title>
+  <meta name="description" content="中教大學生會自治法規專區，由國立臺中教育大學學生會選舉委員會（中教大選委會）提供法規全文、選舉相關規範及公開事實認定查詢。">
+  <title>中教大學生會自治法規｜中教大選委會</title>
   <link rel="icon" type="image/png" href="assets/committee-emblem.png">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/config.js" defer></script>

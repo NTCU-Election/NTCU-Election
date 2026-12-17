@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="國立臺中教育大學學生會選舉委員會（中教大選委會）官方網站，提供選舉公告、選舉資訊、歷屆選舉結果及學生自治法規查詢。">
-  <title>首頁｜國立臺中教育大學學生會選舉委員會</title>
+  <meta name="description" content="國立臺中教育大學學生會選舉委員會（中教大學生會選委會、中教大選委會）官方網站，提供選舉公告、歷屆選舉結果及中教大學生會自治法規查詢。">
+  <title>中教大學生會選委會｜選舉公告與自治法規</title>
   <link rel="icon" type="image/png" href="assets/committee-emblem.png">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/config.js" defer></script>
@@ -14,8 +14,11 @@
 {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": "https://ntcu-election.github.io/NTCU-Election/#organization",
   "name": "國立臺中教育大學學生會選舉委員會",
   "alternateName": [
+    "中教大學生會選委會",
+    "中教大學生會選舉委員會",
     "中教大選委會",
     "臺中教育大學選委會"
   ],
