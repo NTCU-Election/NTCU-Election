@@ -63,3 +63,44 @@
 /* Third-level election position filter */
 .election-position-picker{margin-top:16px;padding-top:16px;border-top:1px solid #e3d7ca}
 .election-position-picker select:disabled{opacity:.65}
+
+/* ECS v1.2.1: structured law reading rhythm; raw fallback stays unchanged. */
+.article-body.law-structured {
+  display: flow-root;
+  white-space: normal;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.law-structured > .law-text {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.article-body.law-structured > .law-heading {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  scroll-margin-top: 16px;
+}
+.article-body.law-structured > .law-heading-article {
+  font-size: 17px;
+  margin: 22px 0 6px;
+}
+.article-body.law-structured > .law-heading-chapter,
+.article-body.law-structured > .law-heading-section {
+  font-size: 19px;
+  margin: 32px 0 12px;
+}
+.article-body.law-structured > .law-heading:first-child {
+  margin-top: 12px;
+}
+.article-body.law-structured > .law-heading-chapter + .law-heading-article {
+  margin-top: 0;
+}
+@media (max-width: 620px) {
+  .article-body.law-structured > .law-heading-article { margin-top: 18px; }
+  .article-body.law-structured > .law-heading-chapter,
+  .article-body.law-structured > .law-heading-section { margin-top: 26px; }
+  .article-body.law-structured > .law-heading:first-child { margin-top: 12px; }
+  .article-body.law-structured > .law-heading-chapter + .law-heading-article { margin-top: 0; }
+}
