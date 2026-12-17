@@ -66,7 +66,7 @@ class Page(HTMLParser):
             self._body = True
             self.bodies.append([])
         elif self._body:
-            self.body_tags.append(tag)
+            self.body_tags.append(tag if tag != "span" or a == {"class": "law-text"} else "unexpected-span")
             if tag in ('h2', 'h3'):
                 self.headings.append(a.get('id'))
         if tag in ('title', 'h1') or (tag == 'script' and a.get('type') == 'application/ld+json'):
@@ -171,7 +171,8 @@ def validate(root=ROOT):
             require(page.h1s == [title] and page.titles == [title + '｜' + ORG], f'detail title mismatch: {url}')
             require(len(page.bodies) == 1 and ''.join(page.bodies[0]) == content,
                     f'detail body differs from public source: {url}')
-            require(set(page.body_tags) <= {'h2', 'h3'}, f'unexpected markup in statutory text: {url}')
+            allowed_tags = {'h2', 'h3', 'span'} if url.startswith(BASE + 'regulations/') else {'h2', 'h3'}
+            require(set(page.body_tags) <= allowed_tags, f'unexpected markup in statutory text: {url}')
             require(all(h and h.startswith('law-') for h in page.headings), f'missing law anchor ID: {url}')
             anchor_links = [h[1:] for h in page.links if h.startswith('#law-')]
             require(anchor_links == page.headings, f'law TOC mismatch: {url}')

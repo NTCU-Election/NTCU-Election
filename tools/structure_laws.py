@@ -31,26 +31,46 @@ class Text(HTMLParser):
 def render(content, decision):
     parts, toc, seen = [], [], {}
     chapter = False
+    pending = []
+
+    def flush_text():
+        # Keep source line endings byte-for-byte in textContent, but put only
+        # the actual prose in a pre-wrap block. Boundary newlines collapse
+        # normally between blocks; CSS owns the visual inter-block spacing.
+        value = ''.join(pending)
+        pending.clear()
+        start = len(value) - len(value.lstrip('\r\n'))
+        end = len(value.rstrip('\r\n'))
+        if start >= end:
+            parts.append(html.escape(value))
+            return
+        parts.append(html.escape(value[:start]))
+        parts.append('<span class="law-text">' + html.escape(value[start:end]) + '</span>')
+        parts.append(html.escape(value[end:]))
+
     for line in content.splitlines(keepends=True):
         text = line.rstrip('\r\n')
         ending = line[len(text):]
         level = 0
+        kind = ""
         if decision and DECISION.fullmatch(text):
-            level = 2
+            level, kind = 2, "section"
         elif not decision and CHAPTER.fullmatch(text):
-            level, chapter = 2, True
+            level, chapter, kind = 2, True, "chapter"
         elif not decision and ARTICLE.fullmatch(text):
-            level = 3 if chapter else 2
+            level, kind = (3 if chapter else 2), "article"
         if not level:
-            parts.append(html.escape(line))
+            pending.append(line)
             continue
+        flush_text()
         # Preserve pilot anchor convention and keep repeated headings distinct.
         key = re.sub(r'\s+', '', text)
         base = 'law-' + hashlib.sha256(key.encode()).hexdigest()[:16]
         seen[base] = seen.get(base, 0) + 1
         anchor = base if seen[base] == 1 else f'{base}-{seen[base]}'
         toc.append((anchor, text.strip()))
-        parts.append(f'<h{level} id="{anchor}" style="font-size:1.1em;margin:0">{html.escape(text)}</h{level}>' + ending)
+        parts.append(f'<h{level} id="{anchor}" class="law-heading law-heading-{kind}">{html.escape(text)}</h{level}>' + ending)
+    flush_text()
     body = ''.join(parts)
     if ''.join(Text(body).parts) != content:
         raise ValueError('rendered text differs from public source')
@@ -91,7 +111,7 @@ def structure_one(path, row):
         return 0, 'unstructured'
     if ''.join(Text(body).parts) != content:
         raise ValueError('candidate body differs from public source')
-    updated = source[:match.start()] + nav + '<div class="article-body">' + body + '</div>' + source[match.end():]
+    updated = source[:match.start()] + nav + '<div class="article-body law-structured">' + body + '</div>' + source[match.end():]
     atomic_write(path, updated)
     return count, 'structured'
 

@@ -253,5 +253,23 @@ class Regressions(unittest.TestCase):
         self.stage()
         self.validate()
 
+    def test_14_layout_blocks_preserve_prose_and_distinguish_heading_types(self):
+        content = '第一章\t總則\r\n第一條\r\n甲  乙\n\n丙\n第二條之一\n丁\n'
+        self.add(row(LAW_ID, content),
+                 row(DECISION_ID, '案由：測試\n主文\n甲\n理由\n乙', True))
+        self.full()
+        source = self.law(LAW_ID).read_bytes().decode('utf-8')
+        self.assertIn('class="article-body law-structured"', source)
+        self.assertIn('class="law-heading law-heading-chapter"', source)
+        self.assertEqual(source.count('class="law-heading law-heading-article"'), 2)
+        self.assertIn('<span class="law-text">甲  乙\n\n丙</span>', source)
+        self.assertEqual(''.join(self.page(LAW_ID).bodies[0]), content)
+        decision = self.law(DECISION_ID).read_text()
+        self.assertEqual(decision.count('class="law-heading law-heading-section"'), 2)
+        target = self.root/'_site/regulations'/f'{LAW_ID}.html'
+        target.write_bytes(source.replace('class="law-text"', 'class="law-text" hidden', 1).encode('utf-8'))
+        with self.assertRaises(ValueError):
+            self.validate()
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
