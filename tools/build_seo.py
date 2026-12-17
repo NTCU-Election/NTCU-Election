@@ -21,10 +21,11 @@ def detail_path(kind,row):
 d=json.loads(read('data/public.json')); assert d.get('ok') is True
 laws=d['regulations']; anns=d['announcements']; kinds={'regulations':laws,'announcements':anns}; paths=[]; mapping={}
 for kind,rows in kinds.items():
+ (ROOT/kind).mkdir(parents=True,exist_ok=True)
  assert len({r['id'] for r in rows})==len(rows)
  for r in rows:
   path=detail_path(kind,r); paths.append(path); mapping[('regulation' if kind=='regulations' else 'announcement')+':'+r['id']]=path
-  title=r.get('title') or '未命名文件'; content=r.get('content') or r.get('summary') or '尚無公開內文'; desc=' '.join(content.split())[:150]
+  title=r.get('title') or '未命名文件'; content=r.get('content') or r.get('summary') or '尚無公開內文'; desc=' '.join(content.split())[:150] or title
   template=read('tools/'+('regulation' if kind=='regulations' else 'announcement')+'.html.template.tpl')
   template=re.sub(r'(href|src)="((?:assets/|[a-z]+\.html)[^" ]*)"',r'\1="../\2"',template)
   template=re.sub(r'\s*<script src="../assets/(?:config|app|seo-links)\.js" defer></script>','',template)
