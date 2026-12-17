@@ -21,8 +21,12 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Build public site
         run: python tools/build_seo.py
+      - name: Structure public law documents
+        run: python tools/structure_laws.py
       - name: Stage and validate public site
         run: python tools/stage_site.py _site
+      - name: Validate SEO
+        run: python tools/validate_seo.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
